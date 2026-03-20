@@ -1,0 +1,1212 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Bowling Night</title>
+  <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+  <style>
+    :root {
+      --bg: #0b0d10;
+      --panel: #13171c;
+      --panel-2: #191f26;
+      --line: rgba(255,255,255,.08);
+      --text: #f4f7fb;
+      --muted: #98a2b3;
+      --accent: #8b5cf6;
+      --accent-2: #22c55e;
+      --danger: #ef4444;
+      --shadow: 0 20px 60px rgba(0,0,0,.35);
+      --radius: 20px;
+    }
+
+    * { box-sizing: border-box; }
+    html, body { margin: 0; min-height: 100%; background: radial-gradient(circle at top, #161b22 0%, var(--bg) 55%); color: var(--text); font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
+    button, input { font: inherit; }
+    button { cursor: pointer; border: 0; }
+
+    .app {
+      max-width: 1320px;
+      margin: 0 auto;
+      padding: 24px;
+    }
+
+    .topbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 16px;
+      margin-bottom: 24px;
+    }
+
+    .brand h1 {
+      margin: 0;
+      font-size: clamp(1.5rem, 2vw, 2rem);
+      letter-spacing: -.04em;
+    }
+
+    .brand p {
+      margin: 6px 0 0;
+      color: var(--muted);
+      font-size: .96rem;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 10px 14px;
+      border-radius: 999px;
+      background: rgba(255,255,255,.06);
+      border: 1px solid var(--line);
+      color: var(--muted);
+      font-size: .92rem;
+      white-space: nowrap;
+    }
+
+    .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 999px;
+      background: var(--accent-2);
+      box-shadow: 0 0 18px var(--accent-2);
+    }
+
+    .panel {
+      background: linear-gradient(180deg, rgba(255,255,255,.04), rgba(255,255,255,.02));
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+    }
+
+    .setup {
+      padding: 28px;
+      max-width: 760px;
+      margin: 64px auto 0;
+    }
+
+    .setup h2 {
+      margin: 0 0 10px;
+      font-size: 2rem;
+      letter-spacing: -.04em;
+    }
+
+    .setup p {
+      margin: 0 0 24px;
+      color: var(--muted);
+      line-height: 1.5;
+    }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 18px;
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .field label {
+      font-size: .92rem;
+      color: var(--muted);
+    }
+
+    .field input {
+      width: 100%;
+      padding: 14px 16px;
+      border-radius: 14px;
+      border: 1px solid var(--line);
+      background: var(--panel);
+      color: var(--text);
+      outline: none;
+    }
+
+    .field input:focus {
+      border-color: rgba(139,92,246,.65);
+      box-shadow: 0 0 0 4px rgba(139,92,246,.15);
+    }
+
+    .actions {
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-top: 22px;
+    }
+
+    .btn {
+      padding: 13px 18px;
+      border-radius: 14px;
+      background: var(--panel-2);
+      color: var(--text);
+      border: 1px solid var(--line);
+      transition: transform .15s ease, background .15s ease, opacity .15s ease;
+    }
+
+    .btn:hover { transform: translateY(-1px); }
+    .btn.primary { background: var(--accent); border-color: transparent; }
+    .btn.ghost { background: transparent; }
+    .btn.danger { background: rgba(239,68,68,.12); color: #fecaca; }
+    .btn:disabled { opacity: .45; cursor: not-allowed; transform: none; }
+
+    .hidden { display: none !important; }
+
+    .room-bar {
+      display: grid;
+      grid-template-columns: 1.5fr .9fr .9fr;
+      gap: 16px;
+      padding: 18px;
+      margin-bottom: 18px;
+    }
+
+    .stat {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      padding: 16px;
+    }
+
+    .stat .label {
+      font-size: .82rem;
+      text-transform: uppercase;
+      letter-spacing: .08em;
+      color: var(--muted);
+      margin-bottom: 8px;
+    }
+
+    .stat .value {
+      font-size: 1.6rem;
+      font-weight: 700;
+      letter-spacing: -.04em;
+    }
+
+    .room-actions {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-top: 12px;
+    }
+
+    .layout {
+      display: grid;
+      grid-template-columns: minmax(0, 1.65fr) 360px;
+      gap: 18px;
+      align-items: start;
+    }
+
+    .scoreboard {
+      overflow: hidden;
+    }
+
+    .scoreboard-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 16px;
+      padding: 18px 20px;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .scoreboard-header h3,
+    .control-panel h3 {
+      margin: 0;
+      font-size: 1.05rem;
+      letter-spacing: -.02em;
+    }
+
+    .scoreboard-inner {
+      overflow-x: auto;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      min-width: 1080px;
+    }
+
+    th, td {
+      border-bottom: 1px solid var(--line);
+      vertical-align: top;
+    }
+
+    th {
+      font-size: .8rem;
+      letter-spacing: .08em;
+      text-transform: uppercase;
+      color: var(--muted);
+      font-weight: 600;
+      padding: 12px 10px;
+      background: rgba(255,255,255,.02);
+    }
+
+    th.player-col, td.player-col {
+      position: sticky;
+      left: 0;
+      z-index: 2;
+      background: linear-gradient(180deg, #151920, #12161c);
+      min-width: 180px;
+      max-width: 180px;
+    }
+
+    td.player-col {
+      padding: 12px 12px;
+      border-right: 1px solid var(--line);
+    }
+
+    .player-meta {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .player-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .player-name {
+      font-weight: 700;
+      font-size: 1rem;
+      max-width: 118px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .pill {
+      font-size: .75rem;
+      padding: 5px 8px;
+      border-radius: 999px;
+      background: rgba(255,255,255,.06);
+      color: var(--muted);
+      border: 1px solid var(--line);
+    }
+
+    .pill.active {
+      background: rgba(34,197,94,.12);
+      color: #bbf7d0;
+      border-color: rgba(34,197,94,.24);
+    }
+
+    .total-line {
+      color: var(--muted);
+      font-size: .88rem;
+    }
+
+    td.frame-cell {
+      padding: 0;
+      width: 86px;
+      min-width: 86px;
+      background: rgba(255,255,255,.01);
+    }
+
+    td.frame-cell.tenth { width: 104px; min-width: 104px; }
+
+    .frame-box {
+      min-height: 92px;
+      display: grid;
+      grid-template-rows: 34px 1fr;
+    }
+
+    .rolls {
+      display: grid;
+      border-bottom: 1px solid var(--line);
+      background: rgba(255,255,255,.02);
+    }
+
+    .rolls.two { grid-template-columns: repeat(2, 1fr); }
+    .rolls.three { grid-template-columns: repeat(3, 1fr); }
+
+    .roll {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-left: 1px solid var(--line);
+      font-weight: 700;
+      font-size: .92rem;
+      min-height: 34px;
+    }
+
+    .roll:first-child { border-left: 0; }
+
+    .frame-score {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 58px;
+      font-size: 1.25rem;
+      font-weight: 700;
+      letter-spacing: -.04em;
+    }
+
+    .pending { color: #64748b; }
+
+    .control-panel {
+      padding: 18px;
+      position: sticky;
+      top: 24px;
+    }
+
+    .active-player-card {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      padding: 16px;
+      margin: 14px 0 18px;
+    }
+
+    .big {
+      font-size: 1.9rem;
+      font-weight: 800;
+      letter-spacing: -.05em;
+      margin-top: 2px;
+    }
+
+    .sub {
+      color: var(--muted);
+      margin-top: 6px;
+      font-size: .92rem;
+      line-height: 1.45;
+    }
+
+    .keypad {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 10px;
+      margin-top: 14px;
+    }
+
+    .key {
+      min-height: 56px;
+      border-radius: 16px;
+      border: 1px solid var(--line);
+      background: var(--panel-2);
+      color: var(--text);
+      font-size: 1.05rem;
+      font-weight: 700;
+    }
+
+    .key.special {
+      background: rgba(139,92,246,.14);
+      color: #ddd6fe;
+    }
+
+    .key:disabled {
+      opacity: .3;
+      cursor: not-allowed;
+    }
+
+    .inline-note {
+      margin-top: 12px;
+      font-size: .9rem;
+      color: var(--muted);
+      line-height: 1.5;
+    }
+
+    .footer-actions {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-top: 18px;
+    }
+
+    .toast {
+      position: fixed;
+      left: 50%;
+      bottom: 24px;
+      transform: translateX(-50%);
+      background: rgba(10,14,18,.92);
+      color: var(--text);
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      padding: 12px 16px;
+      box-shadow: var(--shadow);
+      font-size: .92rem;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity .2s ease, transform .2s ease;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(-4px);
+    }
+
+    @media (max-width: 980px) {
+      .room-bar,
+      .layout,
+      .form-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .control-panel { position: static; }
+      .topbar { flex-direction: column; align-items: flex-start; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <div class="topbar">
+      <div class="brand">
+        <h1>Bowling Night</h1>
+        <p>Minimal scorekeeping. No accounts. No history. Just frames.</p>
+      </div>
+      <div class="badge"><span class="dot"></span><span id="presenceLabel">Not in a room</span></div>
+    </div>
+
+    <section id="setupView" class="panel setup">
+      <h2>Start a room. Share the code. Bowl.</h2>
+      <p>
+        This prototype is intentionally stripped down: live room code, shared scorekeeping,
+        no sign-in, no saved history, no clutter.
+      </p>
+
+      <div class="form-grid">
+        <div class="field">
+          <label for="nameInput">Your name</label>
+          <input id="nameInput" maxlength="18" placeholder="Michael" />
+        </div>
+        <div class="field">
+          <label for="joinCodeInput">Room code</label>
+          <input id="joinCodeInput" maxlength="6" placeholder="ABC123" />
+        </div>
+      </div>
+
+      <div class="actions">
+        <button id="createRoomBtn" class="btn primary">Create bowling night</button>
+        <button id="joinRoomBtn" class="btn">Join with code</button>
+      </div>
+    </section>
+
+    <section id="gameView" class="hidden">
+      <div class="panel room-bar">
+        <div class="stat">
+          <div class="label">Room</div>
+          <div class="value" id="roomCodeDisplay">------</div>
+          <div class="room-actions">
+            <button id="copyCodeBtn" class="btn">Copy code</button>
+            <button id="copyLinkBtn" class="btn ghost">Copy invite link</button>
+          </div>
+        </div>
+        <div class="stat">
+          <div class="label">Players</div>
+          <div class="value" id="playerCountDisplay">1</div>
+        </div>
+        <div class="stat">
+          <div class="label">Status</div>
+          <div class="value" id="statusDisplay">Waiting</div>
+        </div>
+      </div>
+
+      <div class="layout">
+        <section class="panel scoreboard">
+          <div class="scoreboard-header">
+            <h3>Scoreboard</h3>
+            <div class="badge"><span id="turnBadge">Waiting for players</span></div>
+          </div>
+          <div class="scoreboard-inner">
+            <table>
+              <thead>
+                <tr>
+                  <th class="player-col">Player</th>
+                  <th>1</th>
+                  <th>2</th>
+                  <th>3</th>
+                  <th>4</th>
+                  <th>5</th>
+                  <th>6</th>
+                  <th>7</th>
+                  <th>8</th>
+                  <th>9</th>
+                  <th>10</th>
+                </tr>
+              </thead>
+              <tbody id="scoreboardBody"></tbody>
+            </table>
+          </div>
+        </section>
+
+        <aside class="panel control-panel">
+          <h3>Input</h3>
+          <div class="active-player-card">
+            <div class="label">Active bowler</div>
+            <div class="big" id="activePlayerName">—</div>
+            <div class="sub" id="activeContext">Create or join a room to start.</div>
+          </div>
+
+          <div class="keypad" id="keypad"></div>
+          <div class="inline-note" id="inputHint">
+            Pick the number of pins knocked down. Invalid rolls are automatically disabled.
+          </div>
+
+          <div class="footer-actions">
+            <button id="undoBtn" class="btn">Undo last roll</button>
+            <button id="resetBtn" class="btn danger" disabled>Reset game</button>
+            <button id="leaveBtn" class="btn ghost">Leave room</button>
+          </div>
+        </aside>
+      </div>
+    </section>
+  </div>
+
+  <div id="toast" class="toast"></div>
+
+  <script>
+    const setupView = document.getElementById('setupView');
+    const gameView = document.getElementById('gameView');
+    const nameInput = document.getElementById('nameInput');
+    const joinCodeInput = document.getElementById('joinCodeInput');
+    const createRoomBtn = document.getElementById('createRoomBtn');
+    const joinRoomBtn = document.getElementById('joinRoomBtn');
+    const scoreboardBody = document.getElementById('scoreboardBody');
+    const roomCodeDisplay = document.getElementById('roomCodeDisplay');
+    const playerCountDisplay = document.getElementById('playerCountDisplay');
+    const statusDisplay = document.getElementById('statusDisplay');
+    const activePlayerName = document.getElementById('activePlayerName');
+    const activeContext = document.getElementById('activeContext');
+    const keypad = document.getElementById('keypad');
+    const inputHint = document.getElementById('inputHint');
+    const turnBadge = document.getElementById('turnBadge');
+    const presenceLabel = document.getElementById('presenceLabel');
+    const copyCodeBtn = document.getElementById('copyCodeBtn');
+    const copyLinkBtn = document.getElementById('copyLinkBtn');
+    const undoBtn = document.getElementById('undoBtn');
+    const resetBtn = document.getElementById('resetBtn');
+    const leaveBtn = document.getElementById('leaveBtn');
+    const toastEl = document.getElementById('toast');
+
+    const params = new URLSearchParams(location.search);
+    const prefillCode = params.get('room');
+    if (prefillCode) joinCodeInput.value = prefillCode.toUpperCase();
+
+    const app = {
+      peer: null,
+      roomCode: null,
+      myId: null,
+      myName: '',
+      hostId: null,
+      isHost: false,
+      connToHost: null,
+      hostConnections: new Map(),
+      state: null,
+      history: [],
+    };
+
+    function emptyFrames() {
+      return Array.from({ length: 10 }, () => []);
+    }
+
+    function createInitialState(roomCode, hostName, hostId) {
+      return {
+        roomCode,
+        players: [{ id: hostId, name: hostName, frames: emptyFrames() }],
+        activePlayerIndex: 0,
+        gameOver: false,
+      };
+    }
+
+    function deepClone(obj) {
+      return JSON.parse(JSON.stringify(obj));
+    }
+
+    function showToast(message) {
+      toastEl.textContent = message;
+      toastEl.classList.add('show');
+      clearTimeout(showToast._timer);
+      showToast._timer = setTimeout(() => toastEl.classList.remove('show'), 2200);
+    }
+
+    function normalizeCode(value) {
+      return value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6);
+    }
+
+    function generateCode() {
+      const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+      let out = '';
+      for (let i = 0; i < 6; i++) out += chars[Math.floor(Math.random() * chars.length)];
+      return out;
+    }
+
+    function getPlayerProgress(player) {
+      for (let frameIndex = 0; frameIndex < 10; frameIndex++) {
+        const rolls = player.frames[frameIndex] || [];
+        if (!isFrameComplete(frameIndex, rolls)) {
+          return { frameIndex, rolls, done: false };
+        }
+      }
+      return { frameIndex: 10, rolls: [], done: true };
+    }
+
+    function isStrike(frameIndex, rolls) {
+      return frameIndex < 9 && rolls[0] === 10;
+    }
+
+    function isSpare(frameIndex, rolls) {
+      return rolls.length >= 2 && rolls[0] !== 10 && (rolls[0] + rolls[1] === 10);
+    }
+
+    function isFrameComplete(frameIndex, rolls) {
+      if (frameIndex < 9) {
+        if (rolls.length === 0) return false;
+        if (rolls[0] === 10) return true;
+        return rolls.length >= 2;
+      }
+
+      if (rolls.length < 2) return false;
+      const [a, b] = rolls;
+      if (a === 10 || a + b === 10) return rolls.length >= 3;
+      return rolls.length >= 2;
+    }
+
+    function getFlattenedRolls(frames) {
+      return frames.flat();
+    }
+
+    function getFrameTotals(player) {
+      const frames = player.frames;
+      const flat = getFlattenedRolls(frames);
+      let rollCursor = 0;
+      let running = 0;
+      const totals = [];
+
+      for (let frameIndex = 0; frameIndex < 10; frameIndex++) {
+        const frame = frames[frameIndex] || [];
+        if (frameIndex < 9) {
+          if (frame.length === 0) {
+            totals.push(null);
+            continue;
+          }
+          if (frame[0] === 10) {
+            const bonus1 = flat[rollCursor + 1];
+            const bonus2 = flat[rollCursor + 2];
+            if (bonus1 == null || bonus2 == null) {
+              totals.push(null);
+            } else {
+              running += 10 + bonus1 + bonus2;
+              totals.push(running);
+            }
+            rollCursor += 1;
+            continue;
+          }
+
+          if (frame.length < 2) {
+            totals.push(null);
+            rollCursor += frame.length;
+            continue;
+          }
+
+          if (frame[0] + frame[1] === 10) {
+            const bonus = flat[rollCursor + 2];
+            if (bonus == null) {
+              totals.push(null);
+            } else {
+              running += 10 + bonus;
+              totals.push(running);
+            }
+          } else {
+            running += frame[0] + frame[1];
+            totals.push(running);
+          }
+          rollCursor += 2;
+        } else {
+          if (!isFrameComplete(frameIndex, frame)) {
+            totals.push(null);
+          } else {
+            running += frame.reduce((sum, n) => sum + n, 0);
+            totals.push(running);
+          }
+        }
+      }
+      return totals;
+    }
+
+    function formatRoll(frameIndex, rolls, rollIndex) {
+      const value = rolls[rollIndex];
+      if (value == null) return '';
+
+      if (frameIndex < 9) {
+        if (rollIndex === 0 && value === 10) return 'X';
+        if (rollIndex === 1 && rolls[0] + value === 10) return '/';
+        return String(value);
+      }
+
+      if (rollIndex === 0) return value === 10 ? 'X' : String(value);
+      if (rollIndex === 1) {
+        if (rolls[0] === 10 && value === 10) return 'X';
+        if (rolls[0] !== 10 && rolls[0] + value === 10) return '/';
+        return String(value);
+      }
+      if (rollIndex === 2) {
+        if (value === 10) return 'X';
+        if (rolls[1] != null && rolls[1] !== 10 && rolls[1] + value === 10) return '/';
+        return String(value);
+      }
+      return String(value);
+    }
+
+    function getCurrentRollMeta(player) {
+      const progress = getPlayerProgress(player);
+      if (progress.done) return null;
+      const { frameIndex, rolls } = progress;
+      let max = 10;
+      let rollNumber = rolls.length + 1;
+
+      if (frameIndex < 9) {
+        if (rolls.length === 1 && rolls[0] < 10) max = 10 - rolls[0];
+      } else {
+        if (rolls.length === 1) {
+          max = rolls[0] === 10 ? 10 : 10 - rolls[0];
+        } else if (rolls.length === 2) {
+          const [a, b] = rolls;
+          if (a === 10) {
+            max = b === 10 ? 10 : 10 - b;
+          } else if (a + b === 10) {
+            max = 10;
+          } else {
+            max = 0;
+          }
+        }
+      }
+
+      return { frameIndex, rollNumber, max };
+    }
+
+    function computeNextActiveIndex(state, startingIndex = 0) {
+      for (let offset = 0; offset < state.players.length; offset++) {
+        const idx = (startingIndex + offset) % state.players.length;
+        if (!getPlayerProgress(state.players[idx]).done) return idx;
+      }
+      return -1;
+    }
+
+    function recalcGameOver(state) {
+      state.gameOver = state.players.every((player) => getPlayerProgress(player).done);
+      if (state.gameOver) {
+        state.activePlayerIndex = -1;
+      } else if (state.activePlayerIndex < 0 || getPlayerProgress(state.players[state.activePlayerIndex]).done) {
+        state.activePlayerIndex = computeNextActiveIndex(state, 0);
+      }
+    }
+
+    function applyRoll(state, pins) {
+      if (state.gameOver) return false;
+      const player = state.players[state.activePlayerIndex];
+      if (!player) return false;
+
+      const meta = getCurrentRollMeta(player);
+      if (!meta) return false;
+      if (pins < 0 || pins > meta.max) return false;
+
+      player.frames[meta.frameIndex].push(pins);
+      const progress = getPlayerProgress(player);
+      if (progress.done || isFrameComplete(meta.frameIndex, player.frames[meta.frameIndex])) {
+        const nextIndex = computeNextActiveIndex(state, state.activePlayerIndex + 1);
+        state.activePlayerIndex = nextIndex;
+      }
+      recalcGameOver(state);
+      return true;
+    }
+
+    function playerTotal(player) {
+      const totals = getFrameTotals(player);
+      const completeTotals = totals.filter((n) => n != null);
+      return completeTotals.length ? completeTotals[completeTotals.length - 1] : 0;
+    }
+
+    function hostBroadcast(payload) {
+      for (const conn of app.hostConnections.values()) {
+        if (conn.open) conn.send(payload);
+      }
+    }
+
+    function syncState() {
+      if (!app.isHost || !app.state) return;
+      recalcGameOver(app.state);
+      const snapshot = deepClone(app.state);
+      hostBroadcast({ type: 'state', state: snapshot });
+      render();
+    }
+
+    function handleHostAction(message, senderId) {
+      if (!app.isHost || !app.state) return;
+      switch (message.type) {
+        case 'join': {
+          if (app.state.players.some((p) => p.id === senderId)) return;
+          const safeName = (message.name || 'Player').trim().slice(0, 18) || 'Player';
+          app.state.players.push({ id: senderId, name: safeName, frames: emptyFrames() });
+          if (app.state.activePlayerIndex < 0) app.state.activePlayerIndex = 0;
+          syncState();
+          showToast(`${safeName} joined`);
+          break;
+        }
+        case 'roll': {
+          app.history.push(deepClone(app.state));
+          const ok = applyRoll(app.state, Number(message.pins));
+          if (!ok) app.history.pop();
+          syncState();
+          break;
+        }
+        case 'undo': {
+          const previous = app.history.pop();
+          if (previous) {
+            app.state = previous;
+            syncState();
+          }
+          break;
+        }
+        case 'reset': {
+          app.history = [];
+          app.state.players.forEach((player) => { player.frames = emptyFrames(); });
+          app.state.activePlayerIndex = app.state.players.length ? 0 : -1;
+          app.state.gameOver = false;
+          syncState();
+          break;
+        }
+        case 'leave': {
+          const index = app.state.players.findIndex((p) => p.id === senderId);
+          if (index !== -1) {
+            const [removed] = app.state.players.splice(index, 1);
+            if (app.state.players.length === 0) {
+              app.state = createInitialState(app.roomCode, app.myName, app.myId);
+              app.history = [];
+            } else {
+              app.history = [];
+              recalcGameOver(app.state);
+              if (app.state.activePlayerIndex >= app.state.players.length) {
+                app.state.activePlayerIndex = computeNextActiveIndex(app.state, 0);
+              }
+            }
+            syncState();
+            if (removed) showToast(`${removed.name} left`);
+          }
+          break;
+        }
+      }
+    }
+
+    function wireHostConnection(conn) {
+      app.hostConnections.set(conn.peer, conn);
+      conn.on('data', (message) => handleHostAction(message, conn.peer));
+      conn.on('close', () => {
+        app.hostConnections.delete(conn.peer);
+        handleHostAction({ type: 'leave' }, conn.peer);
+      });
+      conn.on('error', () => app.hostConnections.delete(conn.peer));
+      conn.on('open', () => {
+        if (app.state) conn.send({ type: 'state', state: deepClone(app.state) });
+      });
+    }
+
+    function createPeer(peerId) {
+      return new Peer(peerId, {
+        debug: 1,
+        config: {
+          iceServers: [
+            { urls: 'stun:stun.l.google.com:19302' },
+            { urls: 'stun:global.stun.twilio.com:3478' }
+          ]
+        }
+      });
+    }
+
+    function startHost() {
+      const name = (nameInput.value || '').trim().slice(0, 18) || 'Host';
+      const roomCode = generateCode();
+
+      app.myName = name;
+      app.roomCode = roomCode;
+      app.hostId = roomCode;
+      app.isHost = true;
+      app.myId = roomCode;
+      app.state = createInitialState(roomCode, name, roomCode);
+      app.history = [];
+      app.hostConnections = new Map();
+
+      app.peer = createPeer(roomCode);
+      app.peer.on('open', () => {
+        enterGameView();
+        syncState();
+        showToast(`Room ${roomCode} created`);
+      });
+      app.peer.on('connection', wireHostConnection);
+      app.peer.on('error', (err) => {
+        console.error(err);
+        showToast('Could not create room. Try again.');
+        cleanupAndReturn();
+      });
+    }
+
+    function joinHost() {
+      const name = (nameInput.value || '').trim().slice(0, 18) || 'Player';
+      const roomCode = normalizeCode(joinCodeInput.value);
+      if (!roomCode) {
+        showToast('Enter a room code');
+        return;
+      }
+      joinCodeInput.value = roomCode;
+
+      app.myName = name;
+      app.roomCode = roomCode;
+      app.hostId = roomCode;
+      app.isHost = false;
+      app.myId = `p-${crypto.randomUUID ? crypto.randomUUID() : Math.random().toString(36).slice(2)}`;
+
+      app.peer = createPeer(app.myId);
+      app.peer.on('open', () => {
+        const conn = app.peer.connect(roomCode, { reliable: true });
+        app.connToHost = conn;
+        conn.on('open', () => {
+          conn.send({ type: 'join', name: app.myName });
+          enterGameView();
+          showToast(`Joined ${roomCode}`);
+        });
+        conn.on('data', (message) => {
+          if (message.type === 'state') {
+            app.state = message.state;
+            render();
+          }
+        });
+        conn.on('close', () => {
+          showToast('Room disconnected');
+          cleanupAndReturn();
+        });
+        conn.on('error', (err) => {
+          console.error(err);
+          showToast('Could not join room');
+          cleanupAndReturn();
+        });
+      });
+      app.peer.on('error', (err) => {
+        console.error(err);
+        showToast('Could not join room');
+        cleanupAndReturn();
+      });
+    }
+
+    function cleanupAndReturn() {
+      try { app.connToHost?.close(); } catch {}
+      try { app.peer?.disconnect(); } catch {}
+      try { app.peer?.destroy(); } catch {}
+      app.peer = null;
+      app.connToHost = null;
+      app.hostConnections?.forEach((c) => { try { c.close(); } catch {} });
+      app.hostConnections = new Map();
+      app.state = null;
+      app.history = [];
+      app.roomCode = null;
+      app.hostId = null;
+      app.myId = null;
+      app.isHost = false;
+      gameView.classList.add('hidden');
+      setupView.classList.remove('hidden');
+      presenceLabel.textContent = 'Not in a room';
+    }
+
+    function enterGameView() {
+      setupView.classList.add('hidden');
+      gameView.classList.remove('hidden');
+      presenceLabel.textContent = app.isHost ? `Hosting ${app.roomCode}` : `In room ${app.roomCode}`;
+      render();
+    }
+
+    function sendAction(action) {
+      if (app.isHost) {
+        handleHostAction(action, app.myId);
+      } else if (app.connToHost?.open) {
+        app.connToHost.send(action);
+      }
+    }
+
+    function buildKeypad() {
+      keypad.innerHTML = '';
+      const values = [7,8,9,10,4,5,6,'X',1,2,3,'/',0,'undo'];
+      values.forEach((value) => {
+        const btn = document.createElement('button');
+        btn.className = 'key';
+        if (value === 'X' || value === '/' || value === 'undo') btn.classList.add('special');
+        if (value === 'undo') {
+          btn.textContent = 'Undo';
+          btn.addEventListener('click', () => sendAction({ type: 'undo' }));
+        } else if (value === 'X') {
+          btn.textContent = 'X';
+          btn.addEventListener('click', () => handlePinsInput(10));
+        } else if (value === '/') {
+          btn.textContent = '/';
+          btn.addEventListener('click', () => {
+            const meta = getCurrentMetaForActive();
+            if (!meta) return;
+            handlePinsInput(meta.max);
+          });
+        } else {
+          btn.textContent = String(value);
+          btn.addEventListener('click', () => handlePinsInput(Number(value)));
+        }
+        keypad.appendChild(btn);
+      });
+    }
+
+    function getCurrentMetaForActive() {
+      if (!app.state || app.state.gameOver || app.state.activePlayerIndex < 0) return null;
+      const player = app.state.players[app.state.activePlayerIndex];
+      if (!player) return null;
+      return getCurrentRollMeta(player);
+    }
+
+    function handlePinsInput(pins) {
+      const meta = getCurrentMetaForActive();
+      if (!meta || pins > meta.max || pins < 0) return;
+      sendAction({ type: 'roll', pins });
+    }
+
+    function renderScoreboard() {
+      scoreboardBody.innerHTML = '';
+      if (!app.state) return;
+
+      app.state.players.forEach((player, index) => {
+        const tr = document.createElement('tr');
+        const totals = getFrameTotals(player);
+        const total = playerTotal(player);
+        const active = index === app.state.activePlayerIndex && !app.state.gameOver;
+
+        const playerCell = document.createElement('td');
+        playerCell.className = 'player-col';
+        playerCell.innerHTML = `
+          <div class="player-meta">
+            <div class="player-top">
+              <div class="player-name">${escapeHtml(player.name)}</div>
+              <span class="pill ${active ? 'active' : ''}">${active ? 'Up' : 'Ready'}</span>
+            </div>
+            <div class="total-line">Total ${total}</div>
+          </div>
+        `;
+        tr.appendChild(playerCell);
+
+        for (let frameIndex = 0; frameIndex < 10; frameIndex++) {
+          const cell = document.createElement('td');
+          cell.className = 'frame-cell' + (frameIndex === 9 ? ' tenth' : '');
+          const rolls = player.frames[frameIndex] || [];
+          const slots = frameIndex === 9 ? 3 : 2;
+          const rollHtml = Array.from({ length: slots }, (_, rollIndex) => `
+            <div class="roll">${escapeHtml(formatRoll(frameIndex, rolls, rollIndex))}</div>
+          `).join('');
+          const scoreText = totals[frameIndex] == null ? '·' : String(totals[frameIndex]);
+          cell.innerHTML = `
+            <div class="frame-box">
+              <div class="rolls ${slots === 3 ? 'three' : 'two'}">${rollHtml}</div>
+              <div class="frame-score ${totals[frameIndex] == null ? 'pending' : ''}">${scoreText}</div>
+            </div>
+          `;
+          tr.appendChild(cell);
+        }
+
+        scoreboardBody.appendChild(tr);
+      });
+    }
+
+    function updateControls() {
+      if (!app.state) return;
+      roomCodeDisplay.textContent = app.roomCode || '------';
+      playerCountDisplay.textContent = String(app.state.players.length);
+      statusDisplay.textContent = app.state.gameOver ? 'Game complete' : 'Live';
+      resetBtn.disabled = !app.state.gameOver;
+      undoBtn.disabled = app.isHost ? app.history.length === 0 : !app.state;
+
+      if (app.state.gameOver) {
+        activePlayerName.textContent = 'Finished';
+        activeContext.textContent = 'Game over. Hit Reset Game to clear the board and start fresh.';
+        turnBadge.textContent = 'Complete';
+      } else {
+        const activePlayer = app.state.players[app.state.activePlayerIndex];
+        const meta = activePlayer ? getCurrentRollMeta(activePlayer) : null;
+        activePlayerName.textContent = activePlayer ? activePlayer.name : '—';
+        activeContext.textContent = meta
+          ? `Frame ${meta.frameIndex + 1}, roll ${meta.rollNumber}. Max pins: ${meta.max}.`
+          : 'Waiting for the next roll.';
+        turnBadge.textContent = activePlayer ? `${activePlayer.name}'s turn` : 'Waiting';
+      }
+
+      const meta = getCurrentMetaForActive();
+      const buttons = [...keypad.querySelectorAll('.key')];
+      buttons.forEach((btn) => {
+        const text = btn.textContent;
+        if (!meta) {
+          btn.disabled = text !== 'Undo';
+          return;
+        }
+        if (text === 'Undo') {
+          btn.disabled = app.isHost ? app.history.length === 0 : false;
+          return;
+        }
+        if (text === 'X') {
+          btn.disabled = meta.max < 10;
+          return;
+        }
+        if (text === '/') {
+          btn.disabled = !(meta.rollNumber >= 2 && meta.max > 0);
+          return;
+        }
+        const value = Number(text);
+        btn.disabled = Number.isNaN(value) ? false : value > meta.max;
+      });
+
+      if (!app.isHost && !app.connToHost?.open) {
+        inputHint.textContent = 'Disconnected from host.';
+      } else if (meta) {
+        inputHint.textContent = `Enter the current roll for ${app.state.players[app.state.activePlayerIndex].name}. Invalid values are disabled.`;
+      } else {
+        inputHint.textContent = 'Waiting for the next game.';
+      }
+    }
+
+    function render() {
+      buildKeypad();
+      renderScoreboard();
+      updateControls();
+    }
+
+    function escapeHtml(value) {
+      return String(value ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    createRoomBtn.addEventListener('click', startHost);
+    joinRoomBtn.addEventListener('click', joinHost);
+    copyCodeBtn.addEventListener('click', async () => {
+      if (!app.roomCode) return;
+      await navigator.clipboard.writeText(app.roomCode);
+      showToast('Room code copied');
+    });
+    copyLinkBtn.addEventListener('click', async () => {
+      if (!app.roomCode) return;
+      const url = `${location.origin}${location.pathname}?room=${app.roomCode}`;
+      await navigator.clipboard.writeText(url);
+      showToast('Invite link copied');
+    });
+    undoBtn.addEventListener('click', () => sendAction({ type: 'undo' }));
+    resetBtn.addEventListener('click', () => sendAction({ type: 'reset' }));
+    leaveBtn.addEventListener('click', () => {
+      if (!app.isHost) sendAction({ type: 'leave' });
+      cleanupAndReturn();
+    });
+    joinCodeInput.addEventListener('input', () => {
+      joinCodeInput.value = normalizeCode(joinCodeInput.value);
+    });
+    nameInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') createRoomBtn.click();
+    });
+    joinCodeInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') joinRoomBtn.click();
+    });
+
+    render();
+  </script>
+</body>
+</html>
